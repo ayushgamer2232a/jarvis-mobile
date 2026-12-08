@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#070b14" />
+<title>JARVIS Mobile</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icons/icon-512.png" />
+<style>
+  :root { --blue:#2563eb; --blue2:#1d4ed8; --bg:#070b14; --panel:#0b1526; --line:#1e3a5f; --txt:#eaf2ff; --dim:#93a7c4; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--txt);
+    display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+  }
+  [hidden] { display: none !important; }
+  header {
+    display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
+    padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+    background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  .brand { flex: 1; display: flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: .05em; font-size: 18px; min-width: 0; }
+  .brand .cat { font-size: 24px; }
+  .icon-btn {
+    min-width: 46px; min-height: 46px; border-radius: 13px; cursor: pointer;
+    border: 1px solid var(--line); background: rgba(37,99,235,.12); color: #bfdbfe; font-size: 19px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:active { transform: scale(.96); }
+  .icon-btn.listening { background: #b91c1c; color: #fff; }
+  #chat { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 88%; padding: 11px 14px; border-radius: 17px; font-size: 16px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.user { align-self: flex-end; background: linear-gradient(180deg, var(--blue), var(--blue2)); color: #fff; border-bottom-right-radius: 6px; }
+  .msg.jarvis { align-self: flex-start; background: #12203a; border: 1px solid #24406e; border-bottom-left-radius: 6px; }
+  .msg img, .msg video { max-width: 100%; border-radius: 12px; display: block; margin-top: 6px; }
+  .msg .cap { font-size: 12px; color: var(--dim); margin-top: 6px; }
+  .msg.user .cap { color: #c7d7f5; }
+  .typing { color: var(--dim); font-size: 14px; }
+  #attachStrip { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px 0; }
+  #attachStrip:empty { display: none; }
+  .chip { display: flex; align-items: center; gap: 7px; max-width: 100%; padding: 6px 9px; border: 1px solid rgba(37,99,235,.4); border-radius: 12px; background: rgba(37,99,235,.12); font-size: 13px; }
+  .chip img { width: 38px; height: 38px; object-fit: cover; border-radius: 8px; }
+  .chip .nm { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip .x { border: 0; background: transparent; color: #93c5fd; font-size: 18px; cursor: pointer; padding: 2px 4px; }
+  #composer {
+    flex: 0 0 auto; display: flex; gap: 8px; align-items: flex-end;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: var(--panel); border-top: 1px solid var(--line);
+  }
+  #text {
+    flex: 1; min-height: 48px; max-height: 120px; resize: none;
+    border-radius: 14px; border: 1px solid var(--line); background: #0e1a30; color: var(--txt);
+    font-size: 16px; padding: 12px 13px; outline: none; font-family: inherit;
+  }
+  #text:focus { border-color: var(--blue); }
+  .send-btn { background: linear-gradient(180deg, var(--blue), var(--blue2)) !important; color: #fff !important; border-color: transparent !important; }
+  /* drawer + settings sheet */
+  #backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; }
+  #drawer {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; width: min(325px, 88vw);
+    background: var(--panel); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 14px 14px;
+    transform: translateX(-105%); transition: transform .25s ease;
+  }
+  #drawer.open { transform: none; }
+  .drawer-head { display: flex; align-items: center; gap: 8px; }
+  .drawer-head h2 { margin: 0; flex: 1; font-size: 19px; }
+  .primary-btn {
+    min-height: 46px; padding: 10px 14px; border-radius: 12px; border: 0; cursor: pointer;
+    background: linear-gradient(180deg, var(--blue), var(--blue2)); color: #fff; font-weight: 700; font-size: 15px;
+  }
+  .ghost-btn {
+    min-height: 46px; min-width: 46px; border-radius: 12px; cursor: pointer;
+    border: 1px solid var(--line); background: transparent; color: #bfdbfe; font-size: 16px;
+  }
+  #chatSearch, .field input, .field select {
+    width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid var(--line);
+    background: #0e1a30; color: var(--txt); font-size: 16px; padding: 10px 12px; outline: none;
+  }
+  #chatsList { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; min-height: 0; }
+  .chat-item { display: flex; border: 1px solid rgba(37,99,235,.2); border-radius: 13px; background: rgba(37,99,235,.06); }
+  .chat-item.active { border-color: var(--blue); background: rgba(37,99,235,.18); }
+  .chat-main { flex: 1; min-width: 0; min-height: 54px; border: 0; background: transparent; color: inherit; text-align: left; padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; justify-content: center; }
+  .chat-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-when { font-size: 12px; color: var(--dim); }
+  .chat-del { width: 42px; border: 0; background: transparent; color: #7d8aa0; font-size: 19px; cursor: pointer; }
+  #settings {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; max-height: 88dvh; overflow-y: auto;
+    background: var(--panel); border-top: 1px solid var(--line); border-radius: 22px 22px 0 0;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    transform: translateY(105%); transition: transform .25s ease;
+  }
+  #settings.open { transform: none; }
+  #settings h2 { margin: 2px 0 12px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; letter-spacing: .06em; color: var(--dim); margin-bottom: 6px; font-weight: 700; }
+  .field a { color: #60a5fa; }
+  .field .hint { font-size: 12.5px; color: var(--dim); margin-top: 6px; line-height: 1.5; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-size: 16px; }
+  .toggle-row input { width: 24px; height: 24px; accent-color: var(--blue); }
+  #toast {
+    position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
+    background: #12203a; border: 1px solid var(--blue); color: #fff; padding: 11px 16px; border-radius: 13px;
+    font-size: 14.5px; opacity: 0; pointer-events: none; transition: .25s; z-index: 70; max-width: 90vw; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<header>
+  <button class="icon-btn" id="chatsBtn" type="button" aria-label="Chats">☰</button>
+  <div class="brand"><span class="cat">🐱</span><span>JARVIS</span></div>
+  <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings">⚙️</button>
+</header>
+
+<div id="backdrop" hidden></div>
+
+<aside id="drawer" aria-label="Saved conversations">
+  <div class="drawer-head">
+    <h2>Chats</h2>
+    <button class="primary-btn" id="newChatBtn" type="button">+ New chat</button>
+    <button class="ghost-btn" id="closeDrawer" type="button" aria-label="Close">×</button>
+  </div>
+  <input id="chatSearch" type="text" placeholder="Search chats..." autocomplete="off" />
+  <div id="chatsList"></div>
+  <p style="color:var(--dim);font-size:12.5px;margin:0;">Saved on this device. Tap a chat to reopen it.</p>
+</aside>
+
+<main id="chat"></main>
+
+<div id="attachStrip"></div>
+
+<div id="composer">
+  <button class="icon-btn" id="attachBtn" type="button" aria-label="Attach file">📎</button>
+  <input type="file" id="fileInput" multiple hidden accept="image/*,video/*,audio/*,application/pdf,.txt,.md,.json,.csv" />
+  <textarea id="text" rows="1" placeholder="Message JARVIS…" autocomplete="off"></textarea>
+  <button class="icon-btn" id="micBtn" type="button" aria-label="Voice input">🎤</button>
+  <button class="icon-btn send-btn" id="sendBtn" type="button" aria-label="Send">➤</button>
+</div>
+
+<section id="settings" aria-label="Settings">
+  <h2>Settings</h2>
+  <div class="field">
+    <label for="apiKey">GEMINI API KEY — <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">GET FREE KEY ↗</a></label>
+    <input id="apiKey" type="password" placeholder="AIza..." autocomplete="off" />
+    <div class="hint">Free tier, no credit card. The key is stored only on this device and used to talk to Google Gemini.</div>
+  </div>
+  <div class="field">
+    <label for="modelSel">MODEL</label>
+    <select id="modelSel">
+      <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (free)</option>
+      <option value="gemini-flash-lite-latest">Gemini Flash Lite (latest)</option>
+    </select>
+  </div>
+  <label class="toggle-row">Speak replies <input type="checkbox" id="voiceToggle" checked /></label>
+  <button class="primary-btn" id="saveSettings" type="button" style="width:100%;margin-top:10px;">Save</button>
+  <button class="ghost-btn" id="closeSettings" type="button" style="width:100%;margin-top:8px;">Close</button>
+</section>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const CHATS_KEY = "jarvisMobileChats", ACTIVE_KEY = "jarvisMobileActive";
+let activeChatId = null;
+let pendingAtts = [];
+let busy = false;
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+function loadChats() {
+  try { const c = JSON.parse(localStorage.getItem(CHATS_KEY) || "[]"); return Array.isArray(c) ? c : []; } catch { return []; }
+}
+function saveChats(chats) {
+  try { localStorage.setItem(CHATS_KEY, JSON.stringify(chats.slice(0, 30))); } catch {}
+}
+function makeId() { return "chat-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7); }
+function activeChat(chats) {
+  chats = chats || loadChats();
+  if (!activeChatId) activeChatId = localStorage.getItem(ACTIVE_KEY) || "";
+  let chat = chats.find(c => c.id === activeChatId);
+  if (!chat) {
+    chat = { id: makeId(), title: "New chat", createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
+    chats.unshift(chat);
+    activeChatId = chat.id;
+    saveChats(chats);
+  }
+  try { localStorage.setItem(ACTIVE_KEY, activeChatId); } catch {}
+  return chat;
+}
+function persistCurrent(messages) {
+  const chats = loadChats();
+  const chat = activeChat(chats);
+  chat.messages = messages;
+  chat.updatedAt = Date.now();
+  const firstUser = messages.find(m => m.role === "user" && m.text);
+  chat.title = firstUser ? firstUser.text.slice(0, 42) : "New chat";
+  chats.sort((a, b) => b.updatedAt - a.updatedAt);
+  saveChats(chats);
+  renderChatList();
+}
+function fmtWhen(ts) {
+  const d = new Date(ts || Date.now());
+  return d.toLocaleDateString([], { month: "short", day: "numeric" }) + " · " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+function renderChatList() {
+  const list = $("#chatsList");
+  if (!list) return;
+  const q = ($("#chatSearch").value || "").trim().toLowerCase();
+  const chats = loadChats().sort((a, b) => b.updatedAt - a.updatedAt);
+  const activeId = activeChat(chats).id;
+  const filtered = q ? chats.filter(c => (c.title || "").toLowerCase().includes(q) || (c.messages || []).some(m => (m.text || "").toLowerCase().includes(q))) : chats;
+  list.innerHTML = "";
+  if (!filtered.length) {
+    const p = document.createElement("p");
+    p.style.color = "var(--dim)";
+    p.textContent = q ? "No chats match your search." : "No saved chats yet.";
+    list.appendChild(p);
+    return;
+  }
+  for (const chat of filtered) {
+    const item = document.createElement("div");
+    item.className = "chat-item" + (chat.id === activeId ? " active" : "");
+    const main = document.createElement("button");
+    main.type = "button";
+    main.className = "chat-main";
+    const t = document.createElement("span"); t.className = "chat-title"; t.textContent = chat.title || "New chat";
+    const w = document.createElement("span"); w.className = "chat-when"; w.textContent = fmtWhen(chat.updatedAt || chat.createdAt);
+    main.appendChild(t); main.appendChild(w);
+    main.addEventListener("click", () => switchChat(chat.id));
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "chat-del"; del.textContent = "×"; del.title = "Delete chat";
+    del.addEventListener("click", (e) => { e.stopPropagation(); deleteChat(chat.id); });
+    item.appendChild(main); item.appendChild(del);
+    list.appendChild(item);
+  }
+}
+function currentMessages() {
+  const chats = loadChats();
+  const chat = chats.find(c => c.id === activeChatId) || activeChat(chats);
+  return chat.messages || [];
+}
+function renderMessages(messages) {
+  const box = $("#chat");
+  box.innerHTML = "";
+  for (const m of messages || []) addBubble(m, false);
+  box.scrollTop = box.scrollHeight;
+}
+function addBubble(m, save = true) {
+  const box = $("#chat");
+  const div = document.createElement("div");
+  div.className = "msg " + (m.role === "user" ? "user" : "jarvis");
+  if (m.text) div.appendChild(document.createTextNode(m.text));
+  if (m.imageDataUrl) {
+    const im = document.createElement("img");
+    im.src = m.imageDataUrl;
+    im.alt = m.fileName || "attachment";
+    div.appendChild(im);
+  }
+  if (m.mediaUrl) {
+    const im = document.createElement("img");
+    im.src = m.mediaUrl;
+    im.alt = "generated image";
+    div.appendChild(im);
+  }
+  if (m.fileName && !m.imageDataUrl) {
+    const cap = document.createElement("div");
+    cap.className = "cap";
+    cap.textContent = "📎 " + m.fileName;
+    div.appendChild(cap);
+  }
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  if (save) persistCurrent(collectMessages());
+  return div;
+}
+function collectMessages() {
+  const out = [];
+  document.querySelectorAll("#chat .msg").forEach((el) => {
+    const role = el.classList.contains("user") ? "user" : "jarvis";
+    const img = el.querySelector("img");
+    let text = "";
+    el.childNodes.forEach(n => { if (n.nodeType === 3) text += n.textContent; });
+    const item = { role, text: text.trim() };
+    if (img) {
+      if (img.src.startsWith("data:")) item.fileName = img.alt || "image";
+      else item.mediaUrl = img.src;
+    }
+    if (item.text || item.fileName || item.mediaUrl) out.push(item);
+  });
+  return out.slice(-120);
+}
+function switchChat(id) {
+  persistCurrent(collectMessages());
+  activeChatId = id;
+  try { localStorage.setItem(ACTIVE_KEY, id); } catch {}
+  const chat = loadChats().find(c => c.id === id);
+  renderMessages(chat ? chat.messages : []);
+  renderChatList();
+  closeDrawer();
+}
+function deleteChat(id) {
+  const chats = loadChats().filter(c => c.id !== id);
+  saveChats(chats);
+  if (id === activeChatId) {
+    if (chats.length) {
+      activeChatId = chats[0].id;
+      try { localStorage.setItem(ACTIVE_KEY, activeChatId); } catch {}
+      renderMessages(chats[0].messages || []);
+    } else {
+      activeChatId = null;
+      const fresh = activeChat([]);
+      renderMessages([]);
+      addBubble({ role: "jarvis", text: greetingText() });
+    }
+  }
+  renderChatList();
+}
+function newChat() {
+  persistCurrent(collectMessages());
+  activeChatId = makeId();
+  try { localStorage.setItem(ACTIVE_KEY, activeChatId); } catch {}
+  const chats = loadChats();
+  chats.unshift({ id: activeChatId, title: "New chat", createdAt: Date.now(), updatedAt: Date.now(), messages: [] });
+  saveChats(chats);
+  renderMessages([]);
+  addBubble({ role: "jarvis", text: greetingText() });
+  renderChatList();
+  closeDrawer();
+}
+function openDrawer() { renderChatList(); $("#drawer").classList.add("open"); $("#backdrop").hidden = false; }
+function closeDrawer() { $("#drawer").classList.remove("open"); $("#backdrop").hidden = true; }
+function greetingText() {
+  const key = localStorage.getItem("jmKey") || "";
+  return key
+    ? "Good evening, sir. I'm running right here on your phone now. Ask me anything, attach a photo, or say \"generate an image of...\"."
+    : "Hello sir, I'm JARVIS on your phone. Tap the gear (⚙) and paste your free Gemini key once, and I'll be fully awake — no PC needed.";
+}
+function speak(text) {
+  if (!$("#voiceToggle").checked) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text).slice(0, 900));
+    u.rate = 1.0;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+function fmtSize(n) {
+  if (!n) return "";
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (Math.round((n / 1024) * 10) / 10) + " KB";
+  return (n / (1024 * 1024)).toFixed(1) + " MB";
+}
+function kindIcon(kind) { return { image: "🖼️", video: "🎬", audio: "🎵", pdf: "📄", text: "📝" }[kind] || "📎"; }
+function renderStrip() {
+  const strip = $("#attachStrip");
+  strip.innerHTML = "";
+  pendingAtts.forEach((att, idx) => {
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    if (att.dataUrl && att.kind === "image") {
+      const im = document.createElement("img"); im.src = att.dataUrl; chip.appendChild(im);
+    } else {
+      const s = document.createElement("span"); s.textContent = kindIcon(att.kind); chip.appendChild(s);
+    }
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = att.name; chip.appendChild(nm);
+    const sz = document.createElement("span"); sz.style.color = "var(--dim)"; sz.textContent = fmtSize(att.size); chip.appendChild(sz);
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "x"; x.textContent = "×";
+    x.addEventListener("click", () => { pendingAtts.splice(idx, 1); renderStrip(); });
+    chip.appendChild(x);
+    strip.appendChild(chip);
+  });
+}
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+async function addFiles(fileList) {
+  for (const file of [...(fileList || [])]) {
+    const kind = file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : file.type.startsWith("audio/") ? "audio" : file.type === "application/pdf" ? "pdf" : "text";
+    let dataUrl = null;
+    let textContent = null;
+    try {
+      if (kind === "text") textContent = (await file.text()).slice(0, 60000);
+      else if (file.size <= 15 * 1024 * 1024) dataUrl = await fileToDataUrl(file);
+    } catch {}
+    pendingAtts.push({ name: file.name, kind, mime: file.type, size: file.size, dataUrl, textContent });
+  }
+  renderStrip();
+}
+async function geminiReply(userText, atts) {
+  const key = localStorage.getItem("jmKey") || "";
+  if (!key) throw new Error("NO_KEY");
+  const model = localStorage.getItem("jmModel") || "gemini-3.1-flash-lite";
+  const messages = collectMessages();
+  const history = messages.slice(-17, -1).map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text || "" }] })).filter(m => m.parts[0].text);
+  const parts = [{ text: userText }];
+  for (const att of atts || []) {
+    if (att.kind === "text" && att.textContent) parts.push({ text: "\n[Attached file: " + att.name + "]\n" + att.textContent });
+    else if (att.dataUrl && (att.kind === "image" || att.kind === "video")) {
+      parts.push({ inlineData: { mimeType: att.mime, data: String(att.dataUrl).split(",")[1] || "" } });
+    } else if (att.kind === "pdf") {
+      parts.push({ text: "\n[Attached PDF: " + att.name + " — open the PC app for full PDF reading.]" });
+    } else {
+      parts.push({ text: "\n[Attached file: " + att.name + " (" + kindIcon(att.kind) + ")]" });
+    }
+  }
+  const body = { contents: [...history, { role: "user", parts }], generationConfig: { temperature: 0.85, maxOutputTokens: 1024 } };
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = (data && data.error && data.error.message) || "request failed";
+    if (res.status === 400 || res.status === 401 || res.status === 403) throw new Error("KEY_BAD");
+    throw new Error(msg.slice(0, 180));
+  }
+  const text = ((data.candidates || [])[0]?.content?.parts || []).map(p => p.text || "").join("").trim();
+  if (!text) throw new Error("Empty reply from Gemini. Please try again.");
+  return text;
+}
+function tryBrowserCommand(text) {
+  const t = String(text || "").trim();
+  const sm = t.match(/^(?:search|find|google)\s+(?:for\s+)?(.+)$/i);
+  if (sm) {
+    let q = sm[1].trim();
+    let engine = /^google\b/i.test(t) ? "google" : "youtube";
+    const onM = q.match(/\s+on\s+(youtube|google|twitch)$/i);
+    if (onM) { engine = onM[1].toLowerCase(); q = q.slice(0, onM.index).trim(); }
+    q = q.replace(/^(youtube|google|twitch)\s+(?:for\s+)?/i, "");
+    if (!q) return null;
+    const url = engine === "google"
+      ? "https://www.google.com/search?q=" + encodeURIComponent(q)
+      : engine === "twitch"
+        ? "https://www.twitch.tv/search?term=" + encodeURIComponent(q)
+        : "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+    window.open(url, "_blank");
+    return "Searching " + (engine === "google" ? "Google" : engine === "twitch" ? "Twitch" : "YouTube") + " for " + q + ", sir.";
+  }
+  const om = t.match(/^(?:open|launch)\s+(youtube|google|github|twitch|gmail|maps|roblox\.com)$/i);
+  if (om) {
+    const urls = { youtube: "https://www.youtube.com", google: "https://www.google.com", github: "https://github.com", twitch: "https://www.twitch.tv", gmail: "https://mail.google.com", maps: "https://maps.google.com", "roblox.com": "https://www.roblox.com/home" };
+    window.open(urls[om[1].toLowerCase()], "_blank");
+    return "Right away, sir. Opening " + om[1] + " now.";
+  }
+  return null;
+}
+
+async function send() {
+  const input = $("#text");
+  let text = input.value.trim();
+  if (busy) return;
+  if (!text && !pendingAtts.length) return;
+  if (!text) text = "Please analyze the attached file(s).";
+  const atts = [...pendingAtts];
+  pendingAtts = [];
+  renderStrip();
+  input.value = "";
+  input.style.height = "auto";
+  const firstAtt = atts[0];
+  addBubble({ role: "user", text, fileName: firstAtt ? firstAtt.name : null, imageDataUrl: firstAtt && firstAtt.kind === "image" ? firstAtt.dataUrl : null });
+  busy = true;
+  const typing = document.createElement("div");
+  typing.className = "msg jarvis typing";
+  typing.textContent = "JARVIS is thinking…";
+  $("#chat").appendChild(typing);
+  $("#chat").scrollTop = $("#chat").scrollHeight;
+  try {
+    const genM = text.match(/^(?:generate|create|make|draw)\s+(?:an?\s+)?(?:image|picture|photo)\s+(?:of\s+)?(.+)$/i);
+    let reply;
+    const bc = tryBrowserCommand(text);
+    if (bc) {
+      addBubble({ role: "jarvis", text: bc });
+      reply = bc;
+    } else if (genM) {
+      const prompt = genM[1].trim();
+      const seed = Math.floor(Math.random() * 999999);
+      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?model=flux&width=1024&height=1024&seed=${seed}&nologo=true`;
+      addBubble({ role: "jarvis", text: "Here you go, sir.", mediaUrl: url });
+      reply = "Your image is ready, sir.";
+    } else {
+      reply = await geminiReply(text, atts);
+      addBubble({ role: "jarvis", text: reply });
+    }
+    speak(reply);
+  } catch (err) {
+    typing.remove();
+    if (err.message === "NO_KEY" || err.message === "KEY_BAD") {
+      addBubble({ role: "jarvis", text: "I need your free Gemini key to think, sir. Tap the gear (⚙) and paste it in — get one free at aistudio.google.com/apikey." });
+      openSettings();
+    } else {
+      addBubble({ role: "jarvis", text: "Sorry sir, that failed: " + err.message });
+    }
+  } finally {
+    typing.remove();
+    busy = false;
+  }
+}
+function openSettings() {
+  $("#apiKey").value = localStorage.getItem("jmKey") || "";
+  $("#modelSel").value = localStorage.getItem("jmModel") || "gemini-3.1-flash-lite";
+  $("#voiceToggle").checked = localStorage.getItem("jmVoice") !== "off";
+  $("#settings").classList.add("open");
+  $("#backdrop").hidden = false;
+}
+function closeSettings() {
+  $("#settings").classList.remove("open");
+  if (!$("#drawer").classList.contains("open")) $("#backdrop").hidden = true;
+}
+// wire up
+$("#sendBtn").addEventListener("click", send);
+$("#text").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+$("#text").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px"; });
+$("#attachBtn").addEventListener("click", () => $("#fileInput").click());
+$("#fileInput").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+$("#chatsBtn").addEventListener("click", openDrawer);
+$("#closeDrawer").addEventListener("click", closeDrawer);
+$("#backdrop").addEventListener("click", () => { closeDrawer(); closeSettings(); });
+$("#newChatBtn").addEventListener("click", newChat);
+$("#chatSearch").addEventListener("input", renderChatList);
+$("#settingsBtn").addEventListener("click", openSettings);
+$("#closeSettings").addEventListener("click", closeSettings);
+$("#saveSettings").addEventListener("click", () => {
+  localStorage.setItem("jmKey", $("#apiKey").value.trim());
+  localStorage.setItem("jmModel", $("#modelSel").value);
+  localStorage.setItem("jmVoice", $("#voiceToggle").checked ? "on" : "off");
+  closeSettings();
+  toast("Settings saved on this device.");
+});
+let recognition = null;
+let listening = false;
+$("#micBtn").addEventListener("click", () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast("Voice input is not supported in this browser. Please type."); return; }
+  if (listening) { try { recognition.stop(); } catch {} return; }
+  recognition = new SR();
+  recognition.lang = "en-IN";
+  recognition.interimResults = false;
+  recognition.onresult = (ev) => {
+    const txt = ev.results[0][0].transcript;
+    $("#text").value = txt;
+    listening = false;
+    $("#micBtn").classList.remove("listening");
+    send();
+  };
+  recognition.onend = () => { listening = false; $("#micBtn").classList.remove("listening"); };
+  recognition.onerror = () => { listening = false; $("#micBtn").classList.remove("listening"); };
+  try { recognition.start(); listening = true; $("#micBtn").classList.add("listening"); } catch {}
+});
+// init
+(function init() {
+  const chats = loadChats();
+  const chat = activeChat(chats);
+  renderChatList();
+  if (chat.messages && chat.messages.length) {
+    renderMessages(chat.messages);
+  } else {
+    renderMessages([]);
+    addBubble({ role: "jarvis", text: greetingText() });
+  }
+})();
+</script>
+</body>
+</html>
