@@ -58,9 +58,10 @@
     </div>
     <div class="card">
       <div class="emoji">💻</div>
-      <h2>PC App (Windows)</h2>
-      <p>Full JARVIS: open any app, voice Ctrl tap anywhere, live clipper, video editing, face swap, memory of chats. Download the portable EXE (no install).</p>
-      <a class="big-btn secondary" id="pcBtn" href="#">Download for PC</a>
+      <h2>Desktop App (Windows + Linux)</h2>
+      <p>Full JARVIS: open any app, voice shortcut anywhere, live clipper, video editing, face swap, memory of chats. Portable build — no install, no account.</p>
+      <a class="big-btn secondary" id="pcBtn" href="#">⬇ Download for Windows</a>
+      <a class="big-btn secondary" id="linuxBtn" href="#">⬇ Download for Linux (x64)</a>
     </div>
   </div>
 
@@ -68,15 +69,20 @@
     Mobile first-time setup: tap <b>Open Mobile App</b> → gear icon (⚙) → paste your free Gemini key
     (get one at <code>aistudio.google.com/apikey</code>) → Save. Keys stay on your own device.
   </p>
-  <p class="foot">JARVIS · made for gamers & creators</p>
+  <p class="foot">JARVIS v1.2.0 · Windows + Linux + phone · made for gamers &amp; creators</p>
 
 <script>
   // OWNER: after creating the GitHub Release with JARVIS.exe attached,
   // this link points to the latest release download automatically.
   var PC_DOWNLOAD_URL = "https://github.com/ayushgamer2232a/jarvis-copilot/releases/latest/download/JARVIS.exe";
+  var LINUX_DOWNLOAD_URL = "https://github.com/ayushgamer2232a/jarvis-copilot/releases/latest/download/JARVIS-linux-x64.tar.gz";
   document.getElementById("pcBtn").addEventListener("click", function (e) {
     e.preventDefault();
     window.location.href = PC_DOWNLOAD_URL;
+  });
+  document.getElementById("linuxBtn").addEventListener("click", function (e) {
+    e.preventDefault();
+    window.location.href = LINUX_DOWNLOAD_URL;
   });
 </script>
 </body>
