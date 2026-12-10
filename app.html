@@ -113,6 +113,7 @@
 <header>
   <button class="icon-btn" id="chatsBtn" type="button" aria-label="Chats">☰</button>
   <div class="brand"><span class="cat">🐱</span><span>JARVIS</span></div>
+  <button class="icon-btn" id="newChatTop" type="button" aria-label="New chat" title="New chat">+</button>
   <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings">⚙️</button>
 </header>
 
@@ -531,6 +532,7 @@ $("#chatsBtn").addEventListener("click", openDrawer);
 $("#closeDrawer").addEventListener("click", closeDrawer);
 $("#backdrop").addEventListener("click", () => { closeDrawer(); closeSettings(); });
 $("#newChatBtn").addEventListener("click", newChat);
+$("#newChatTop").addEventListener("click", newChat);
 $("#chatSearch").addEventListener("input", renderChatList);
 $("#settingsBtn").addEventListener("click", openSettings);
 $("#closeSettings").addEventListener("click", closeSettings);
