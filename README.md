@@ -33,7 +33,7 @@ Your key and chats are stored only on your own device.
 
 | Feature | Details |
 |---|---|
-| 💬 ChatGPT-style chats | Multiple saved conversations, search, tap to reopen |
+| 💬 ChatGPT-style chats | Multiple saved conversations, search, tap to reopen, **+ New chat** in the header |
 | 🎙️ Voice in & out | Speak with the mic button; JARVIS speaks replies back |
 | 🔎 Search & open | “search tecno gamers” opens YouTube search, “open youtube” works too |
 | 🎨 Create images | “generate an image of …” — right in the chat |
@@ -42,9 +42,9 @@ Your key and chats are stored only on your own device.
 
 ## 🖥️ Want the full powers?
 
-The **PC app** adds: open any installed app, background Ctrl voice, live clipper + auto highlights, advanced video/image editing, and local face swap.
+The **desktop app** adds: open any installed app, background voice (Ctrl on Windows / Ctrl+Space on Linux), live clipper + auto highlights, advanced video/image editing, and local face swap.
 
-👉 Download it here: [JARVIS for Windows](https://github.com/ayushgamer2232a/jarvis-copilot/releases/latest/download/JARVIS.exe)
+👉 [JARVIS for Windows](https://github.com/ayushgamer2232a/jarvis-copilot/releases/latest/download/JARVIS.exe) · [JARVIS for Linux (x64)](https://github.com/ayushgamer2232a/jarvis-copilot/releases/latest/download/JARVIS-linux-x64.tar.gz)
 
 ## 🛠️ Tech stack
 
